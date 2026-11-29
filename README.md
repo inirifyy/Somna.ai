@@ -33,7 +33,7 @@ Somna.ai menganalisis 7 variabel kebiasaan tidur dan gaya hidup pengguna, lalu m
 | **Tingkat Produktivitas** | Rendah, Sedang, Tinggi |
 | **Indikasi Insomnia** | Tidak Ada Gejala, Subthreshold, Sedang, Berat |
 
-Setiap hasil disertai tingkat kepercayaan (*confidence*), analisis terpadu, faktor pemicu, dan rekomendasi perbaikan tidur. Sistem berjalan *real-time* dan **tidak menyimpan data pribadi pengguna**.
+Setiap hasil disertai tingkat kepercayaan (*confidence*), analisis terpadu, faktor pemicu, dan rekomendasi perbaikan tidur. Sistem berjalan *real-time*. Setiap analisis dicatat secara **anonim** (tanpa nama/IP/akun) ke `data/user_history.csv` dan bisa dilihat di `/history`.
 
 Stack: Python, Flask (Jinja2, server-side rendering), scikit-learn (MLP), Tailwind CSS (CDN), vanilla JavaScript.
 
@@ -121,7 +121,8 @@ somna.ai/
 ├── prd_somna_ai_final_v2_0.md  # Product Requirements Document
 │
 ├── backend/
-│   ├── routes.py               # Blueprint: /, /about, /analyze, /api/analyze
+│   ├── routes.py               # Blueprint: /, /about, /analyze, /api/analyze, /history
+│   ├── history.py              # Simpan & baca riwayat analisis (CSV)
 │   ├── validators.py           # Validasi + konversi input form
 │   ├── prediction.py           # Load model, inferensi JST, hybrid scoring
 │   ├── preprocessing.py        # Placeholder utilitas pra-pemodelan
@@ -158,7 +159,9 @@ somna.ai/
 │   ├── js/                     # app.js, form.js, main.js, result.js
 │   └── images/
 │
-└── tests/                      # Placeholder pytest (belum berisi kasus uji)
+├── data/                       # user_history.csv (dibuat otomatis, tidak di-commit)
+│
+└── tests/                      # pytest: test_routes.py (validasi, route, riwayat)
 ```
 
 ---
@@ -252,13 +255,14 @@ Server berjalan dengan `debug=True` (auto-reload saat file berubah). Untuk produ
 | GET | `/about` | Halaman tentang sistem |
 | POST | `/analyze` | Proses form → render `result.html` |
 | POST | `/api/analyze` | Versi JSON (untuk testing / fetch) |
+| GET | `/history` | Riwayat analisis (terbaru dulu). `?format=json` untuk JSON, `?limit=N` (maks. 500) |
 
 ### Contoh `curl` (JSON API)
 
 ```bash
 curl -X POST http://127.0.0.1:5000/api/analyze ^
   -H "Content-Type: application/json" ^
-  -d "{\"durasi_tidur\":7,\"kualitas_tidur\":8,\"aktivitas_fisik\":60,\"tingkat_stres\":6,\"layar_sebelum_tidur\":\"Jarang\",\"konsumsi_kafein\":\"Jarang\",\"kesulitan_tidur\":\"Jarang\"}"
+  -d "{\"durasi_tidur\":7,\"kualitas_tidur\":8,\"aktivitas_fisik\":3,\"tingkat_stres\":6,\"layar_sebelum_tidur\":\"Jarang\",\"konsumsi_kafein\":\"Jarang\"}"
 ```
 
 Contoh respons sukses:
@@ -298,12 +302,13 @@ Nama field harus sama persis antara HTML dan backend.
 | `durasi_tidur` | float | 2 – 12 jam | rata-rata 7 hari terakhir |
 | `kualitas_tidur` | int | 1 – 10 | 1 = buruk, 10 = sangat baik |
 | `tingkat_stres` | int | 1 – 10 | 1 = sangat rendah, 10 = sangat tinggi |
-| `aktivitas_fisik` | int | 0 – 240 menit/hari | UI menyediakan 30/45/60/75/90 |
+| `aktivitas_fisik` | int | skala Likert 1 – 5 | dikonversi backend: 1→30, 2→45, 3→60, 4→75, 5→90 menit/hari |
 | `layar_sebelum_tidur` | pilihan | Tidak, Jarang, Sering, Selalu | → `phone_usage_hours` |
 | `konsumsi_kafein` | pilihan | Tidak, Jarang, Sering, Selalu | → `coffee_intake_mg` |
-| `kesulitan_tidur` | pilihan | Tidak, Jarang, Sering, Selalu | → adjustment hybrid scoring |
 
 Angka desimal dengan koma (mis. `7,5`) otomatis dinormalkan menjadi `7.5`.
+
+> `kesulitan_tidur` sudah **dihapus** dari kontrak. Jika form lama masih mengirimnya, field itu diabaikan (tidak error), dan adjustment hybrid scoring bernilai 0.
 
 ---
 

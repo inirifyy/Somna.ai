@@ -68,6 +68,9 @@
     <p class="card-desc">
       Hasil skrining awal indikasi tingkat keparahan gejala insomnia (bukan diagnosis medis).
     </p>
+    {% if insomnia_penjelasan %}
+    <p class="card-desc" id="insomniaExplain">{{ insomnia_penjelasan }}</p>
+    {% endif %}
 
     <div class="level-pills" id="insomniaLevels">
       <span class="level-chip">Tidak Ada Gejala</span>

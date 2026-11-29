@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% set active_page = "history" %}
+
+{% block title %}Somna.ai — Riwayat Analisis{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/result.css') }}" />
+{% endblock %}
+
+{% block content %}
+<section class="result-wrapper">
+  <div class="result-top-bar">
+    <div>
+      <span class="badge-teal">RIWAYAT</span>
+      <h1>Riwayat Analisis</h1>
+      <p>Menampilkan {{ riwayat|length }} analisis terbaru (anonim, tanpa nama atau identitas pengguna).</p>
+    </div>
+    <a href="{{ url_for('main.index') }}#formAnalisis" class="btn-outline-teal">&larr; Analisis Baru</a>
+  </div>
+
+  {% if riwayat %}
+  <article class="info-panel">
+    <div style="overflow-x: auto;">
+      <table class="w-full text-left text-xs" style="border-collapse: collapse; min-width: 900px;">
+        <thead>
+          <tr class="text-gray-500 uppercase" style="border-bottom: 1px solid #e2e8f0;">
+            <th class="py-2 pr-3">Waktu</th>
+            <th class="py-2 pr-3">Durasi (jam)</th>
+            <th class="py-2 pr-3">Kualitas</th>
+            <th class="py-2 pr-3">Aktivitas (1-5)</th>
+            <th class="py-2 pr-3">Stres</th>
+            <th class="py-2 pr-3">Layar</th>
+            <th class="py-2 pr-3">Kafein</th>
+            <th class="py-2 pr-3">Produktivitas</th>
+            <th class="py-2 pr-3">Insomnia</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in riwayat %}
+          <tr style="border-bottom: 1px solid #f1f5f9;">
+            <td class="py-2 pr-3">{{ r.timestamp }}</td>
+            <td class="py-2 pr-3">{{ r.durasi_tidur }}</td>
+            <td class="py-2 pr-3">{{ r.kualitas_tidur }}/10</td>
+            <td class="py-2 pr-3">{{ r.aktivitas_fisik_likert }}</td>
+            <td class="py-2 pr-3">{{ r.tingkat_stres }}/10</td>
+            <td class="py-2 pr-3">{{ r.layar_sebelum_tidur }}</td>
+            <td class="py-2 pr-3">{{ r.konsumsi_kafein }}</td>
+            <td class="py-2 pr-3">{{ r.produktivitas_label or '-' }}{% if r.produktivitas_confidence %} ({{ r.produktivitas_confidence }}%){% endif %}</td>
+            <td class="py-2 pr-3">{{ r.insomnia_label or '-' }}{% if r.insomnia_score %} ({{ r.insomnia_score }}%){% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+  {% else %}
+  <article class="info-panel">
+    <h2>Belum Ada Riwayat</h2>
+    <p>Riwayat akan muncul di sini setelah ada yang menekan tombol Analisis.</p>
+  </article>
+  {% endif %}
+</section>
+{% endblock %}

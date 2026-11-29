@@ -12,6 +12,8 @@ import os
 import joblib
 import numpy as np
 
+from backend.recommendation import buat_analisis_terpadu, penjelasan_insomnia
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 
@@ -36,6 +38,10 @@ def _muat(nama):
 PHONE_USAGE_MAP = {"Tidak": 0.0, "Jarang": 1.0, "Sering": 2.0, "Selalu": 3.0}
 COFFEE_INTAKE_MAP = {"Tidak": 0, "Jarang": 100, "Sering": 250, "Selalu": 400}
 KESULITAN_ADJUSTMENT_MAP = {"Tidak": 0.0, "Jarang": 0.0, "Sering": 10.0, "Selalu": 20.0}
+
+# Aktivitas fisik di form sekarang skala Likert 1-5. Model dilatih dengan satuan menit/hari
+# (Model 1: 30-90 menit), jadi tiap level dipetakan ke 5 pilihan menit yang dulu ada di form.
+AKTIVITAS_LIKERT_KE_MENIT = {1: 30, 2: 45, 3: 60, 4: 75, 5: 90}
 
 PRODUCTIVITY_LABELS = ["Rendah", "Sedang", "Tinggi"]
 
@@ -64,38 +70,19 @@ def _insomnia_category(score):
     return "Berat"
 
 
-def _build_analysis(durasi_tidur, kualitas_tidur, aktivitas_fisik, layar, kafein,
-                    kesulitan, insomnia_label, prod_label):
-    triggers = []
-    if durasi_tidur < 7:
-        triggers.append(f"durasi tidur pendek ({durasi_tidur} jam)")
-    if kualitas_tidur < 6:
-        triggers.append(f"kualitas tidur rendah ({kualitas_tidur}/10)")
-    if aktivitas_fisik < 60:
-        triggers.append(f"aktivitas fisik minim ({aktivitas_fisik} menit)")
-    if layar in ("Sering", "Selalu"):
-        triggers.append(f"paparan layar {layar.lower()} sebelum tidur")
-    if kafein in ("Sering", "Selalu"):
-        triggers.append(f"konsumsi kafein {kafein.lower()}")
-    if kesulitan in ("Sering", "Selalu"):
-        triggers.append(f"kesulitan tidur {kesulitan.lower()}")
-
-    if insomnia_label and prod_label:
-        head = f"Produktivitas terprediksi {prod_label}, indikasi insomnia: {insomnia_label}."
-    else:
-        head = "Prediksi model belum tersedia, berikut analisis berdasarkan jawabanmu."
-
-    if triggers:
-        return head + " Pemicu utama: " + "; ".join(triggers) + "."
-    return head + " Pola tidur tergolong sehat, pertahankan kebiasaan baik."
-
-
 def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_stres,
-                      layar_sebelum_tidur, konsumsi_kafein, kesulitan_tidur):
-    """Jalankan 2 model JST + hybrid scoring. Return dict untuk result.html."""
+                      layar_sebelum_tidur, konsumsi_kafein, kesulitan_tidur=None):
+    """
+    Jalankan 2 model JST + hybrid scoring. Return dict untuk result.html.
+
+    aktivitas_fisik : skala Likert 1-5 (dikonversi ke menit untuk model).
+    kesulitan_tidur : OPSIONAL. Field ini sudah dihapus dari form; kalau None,
+                      adjustment hybrid scoring = 0 (model murni).
+    """
     durasi_tidur = float(durasi_tidur)
     kualitas_tidur = int(kualitas_tidur)
-    aktivitas_fisik = int(aktivitas_fisik)
+    aktivitas_likert = int(aktivitas_fisik)
+    aktivitas_fisik = AKTIVITAS_LIKERT_KE_MENIT[aktivitas_likert]   # menit/hari, dipakai model
     tingkat_stres = int(tingkat_stres)
 
     insomnia_label, insomnia_score = None, None
@@ -111,7 +98,7 @@ def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_str
         prob_insomnia = sleep["model"].predict_proba(sleep["scaler"].transform([x1]))[0][1] * 100
 
         # Hybrid Scoring (PRD §4.C): tambah adjustment dari frekuensi kesulitan tidur
-        adjustment = KESULITAN_ADJUSTMENT_MAP.get(kesulitan_tidur, 0.0)
+        adjustment = KESULITAN_ADJUSTMENT_MAP.get(kesulitan_tidur, 0.0)   # None -> 0.0
         insomnia_score = float(np.clip(prob_insomnia + adjustment, 0, 100))
         insomnia_label = _insomnia_category(insomnia_score)
 
@@ -129,9 +116,18 @@ def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_str
         prod_label = PRODUCTIVITY_LABELS[prod_idx]
         prod_confidence = float(np.max(prod["model"].predict_proba(x2_scaled)[0]) * 100)
 
-    analisis = _build_analysis(
-        durasi_tidur, kualitas_tidur, aktivitas_fisik, layar_sebelum_tidur,
-        konsumsi_kafein, kesulitan_tidur, insomnia_label, prod_label,
+    analisis = buat_analisis_terpadu(
+        {
+            "durasi_tidur": durasi_tidur,
+            "kualitas_tidur": kualitas_tidur,
+            "aktivitas_fisik_likert": aktivitas_likert,
+            "aktivitas_fisik_menit": aktivitas_fisik,
+            "tingkat_stres": tingkat_stres,
+            "layar_sebelum_tidur": layar_sebelum_tidur,
+            "konsumsi_kafein": konsumsi_kafein,
+            "kesulitan_tidur": kesulitan_tidur,
+        },
+        prod_label, insomnia_label,
     )
 
     hasil = {
@@ -139,6 +135,7 @@ def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_str
         "produktivitas_confidence": round(prod_confidence, 2) if prod_label else None,
         "insomnia_label": insomnia_label or BELUM_TERSEDIA,
         "insomnia_confidence": round(insomnia_score, 2) if insomnia_label else None,
+        "insomnia_penjelasan": penjelasan_insomnia(insomnia_label, insomnia_score),
         "analisis_terpadu": analisis,
     }
     if pesan_model:                      # hanya muncul kalau ada model yang gagal dimuat

@@ -1,6 +1,9 @@
 /**
  * Somna.ai - Client Interaction & Event Controller
- * Mengatur seluruh interaksi klik tombol, slider, navigasi floating, dan kalkulasi hasil inferensi
+ * Mengatur interaksi tombol pill, slider durasi, dan navigasi floating.
+ *
+ * Catatan: form #sleepForm TIDAK di-intercept di sini. Submit langsung ke
+ * POST /analyze supaya hasil dihitung oleh model JST di backend (result.html).
  */
 document.addEventListener("DOMContentLoaded", () => {
   // ==========================================
@@ -12,7 +15,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const targetInputId = group.dataset.target;
     const hiddenInput = targetInputId ? document.getElementById(targetInputId) : null;
     const type = group.dataset.type;
-    const suffix = group.dataset.suffix || "";
 
     const buttons = group.querySelectorAll(".btn-toggle");
 
@@ -45,7 +47,7 @@ document.addEventListener("DOMContentLoaded", () => {
           else label = "Sangat Baik";
 
           const badge = document.getElementById("kualitasBadge");
-          if (badge) badge.textContent = `${label} (${num}/10)`;
+          if (badge) badge.textContent = label;
         } else if (type === "stres") {
           const num = parseInt(val, 10);
           let label = "Sedang";
@@ -55,10 +57,18 @@ document.addEventListener("DOMContentLoaded", () => {
           else label = "Sangat Tinggi";
 
           const badge = document.getElementById("stresBadge");
-          if (badge) badge.textContent = `${label} (${num}/10)`;
+          if (badge) badge.textContent = label;
         } else if (targetInputId === "input_aktivitas_fisik") {
+          const num = parseInt(val, 10);
+          const labels = {
+            1: "Sangat Jarang",
+            2: "Jarang",
+            3: "Cukup",
+            4: "Rutin",
+            5: "Sangat Rutin",
+          };
           const badge = document.getElementById("aktivitasBadge");
-          if (badge) badge.textContent = `${val}${suffix}`;
+          if (badge) badge.textContent = labels[num] || "Cukup";
         } else if (targetInputId === "input_layar_sebelum_tidur") {
           const badge = document.getElementById("layarBadge");
           if (badge) badge.textContent = val;
@@ -168,315 +178,107 @@ document.addEventListener("DOMContentLoaded", () => {
   updateNavbarScrollSpy();
 
   // ==========================================
-  // 5. HELPER SINKRONISASI HIGHLIGHT LIST LEGEND DI BAWAH BAR
-  // ==========================================
-  function updateProdLegendHighlight(status) {
-    const prodItems = [
-      { id: "Rendah", item: "itemProdRendah", dot: "dotProdRendah", title: "titleProdRendah", text: "textProdRendah", color: "amber" },
-      { id: "Sedang", item: "itemProdSedang", dot: "dotProdSedang", title: "titleProdSedang", text: "textProdSedang", color: "teal" },
-      { id: "Tinggi", item: "itemProdTinggi", dot: "dotProdTinggi", title: "titleProdTinggi", text: "textProdTinggi", color: "teal" },
-    ];
-
-    prodItems.forEach(({ id, item, dot, title, text, color }) => {
-      const itemEl = document.getElementById(item);
-      const dotEl = document.getElementById(dot);
-      const titleEl = document.getElementById(title);
-      const textEl = document.getElementById(text);
-      if (!itemEl || !dotEl || !titleEl || !textEl) return;
-
-      if (id === status) {
-        if (color === "amber") {
-          itemEl.className = "flex items-start gap-2.5 p-2 rounded-lg bg-amber-50/70 border border-amber-200 shadow-2xs opacity-100 transition-all";
-          dotEl.className = "size-2.5 rounded-full bg-amber-500 ring-4 ring-amber-100 mt-1 shrink-0";
-          titleEl.className = "text-amber-900 font-bold";
-        } else {
-          itemEl.className = "flex items-start gap-2.5 p-2 rounded-lg bg-teal-50/70 border border-teal-200 shadow-2xs opacity-100 transition-all";
-          dotEl.className = "size-2.5 rounded-full bg-teal-600 ring-4 ring-teal-100 mt-1 shrink-0";
-          titleEl.className = "text-teal-900 font-bold";
-        }
-        textEl.className = "text-slate-800 font-medium";
-      } else {
-        itemEl.className = "flex items-start gap-2.5 p-1.5 rounded-md opacity-50 hover:opacity-80 transition-all";
-        dotEl.className = "size-2 rounded-full bg-slate-300 mt-1 shrink-0";
-        titleEl.className = "text-slate-700 font-medium";
-        textEl.className = "text-slate-500 font-normal";
-      }
-    });
-  }
-
-  function updateInsomLegendHighlight(status) {
-    const insomItems = [
-      { id: "Tidak Ada Gejala", item: "itemInsomNone", dot: "dotInsomNone", title: "titleInsomNone", text: "textInsomNone", color: "teal" },
-      { id: "Subthreshold", item: "itemInsomSub", dot: "dotInsomSub", title: "titleInsomSub", text: "textInsomSub", color: "teal" },
-      { id: "Sedang", item: "itemInsomSedang", dot: "dotInsomSedang", title: "titleInsomSedang", text: "textInsomSedang", color: "amber" },
-      { id: "Berat", item: "itemInsomBerat", dot: "dotInsomBerat", title: "titleInsomBerat", text: "textInsomBerat", color: "rose" },
-    ];
-
-    insomItems.forEach(({ id, item, dot, title, text, color }) => {
-      const itemEl = document.getElementById(item);
-      const dotEl = document.getElementById(dot);
-      const titleEl = document.getElementById(title);
-      const textEl = document.getElementById(text);
-      if (!itemEl || !dotEl || !titleEl || !textEl) return;
-
-      if (id === status) {
-        if (color === "amber") {
-          itemEl.className = "flex items-start gap-2.5 p-2 rounded-lg bg-amber-50/70 border border-amber-200 shadow-2xs opacity-100 transition-all";
-          dotEl.className = "size-2.5 rounded-full bg-amber-500 ring-4 ring-amber-100 mt-1 shrink-0";
-          titleEl.className = "text-amber-900 font-bold";
-        } else if (color === "rose") {
-          itemEl.className = "flex items-start gap-2.5 p-2 rounded-lg bg-rose-50/70 border border-rose-200 shadow-2xs opacity-100 transition-all";
-          dotEl.className = "size-2.5 rounded-full bg-rose-500 ring-4 ring-rose-100 mt-1 shrink-0";
-          titleEl.className = "text-rose-900 font-bold";
-        } else {
-          itemEl.className = "flex items-start gap-2.5 p-2 rounded-lg bg-teal-50/70 border border-teal-200 shadow-2xs opacity-100 transition-all";
-          dotEl.className = "size-2.5 rounded-full bg-teal-600 ring-4 ring-teal-100 mt-1 shrink-0";
-          titleEl.className = "text-teal-900 font-bold";
-        }
-        textEl.className = "text-slate-800 font-medium";
-      } else {
-        itemEl.className = "flex items-start gap-2.5 p-1.5 rounded-md opacity-50 hover:opacity-80 transition-all";
-        dotEl.className = "size-2 rounded-full bg-slate-300 mt-1 shrink-0";
-        titleEl.className = "text-slate-700 font-medium";
-        textEl.className = "text-slate-500 font-normal";
-      }
-    });
-  }
-
-  // Inisialisasi highlight default saat halaman pertama kali dibuka
-  updateProdLegendHighlight("Sedang");
-  updateInsomLegendHighlight("Subthreshold");
-
-  // ==========================================
-  // 6. TOMBOL SUBMIT ANALISIS & REAKTIVITAS HASIL
+  // 5. SUBMIT FORM -> TAMPILKAN HASIL INLINE
+  //    (POST /api/analyze, render ke #hasilInferensi tanpa pindah halaman)
   // ==========================================
   const sleepForm = document.getElementById("sleepForm");
+  const hasilSection = document.getElementById("hasilInferensi");
+  const formErrors = document.getElementById("formErrors");
 
-  if (sleepForm) {
-    sleepForm.addEventListener("submit", (e) => {
-      // Kita cegah reload halaman penuh agar pengguna tetap merasakan pengalaman 1-page yang mulus
-      e.preventDefault();
-
-      // Ambil nilai dari input form
-      const durasi = parseFloat(document.getElementById("durasi_tidur").value) || 7.0;
-      const kesulitan = document.getElementById("input_kesulitan_tidur").value || "Jarang";
-      const kualitas = parseInt(document.getElementById("input_kualitas_tidur").value, 10) || 8;
-      const stres = parseInt(document.getElementById("input_tingkat_stres").value, 10) || 6;
-      const aktivitas = parseInt(document.getElementById("input_aktivitas_fisik").value, 10) || 60;
-      const layar = document.getElementById("input_layar_sebelum_tidur").value || "Sering";
-
-      // 1. Hitung perkiraan Latensi Onset Tidur
-      let latencyMin = 20;
-      if (kesulitan === "Tidak") latencyMin = 10;
-      else if (kesulitan === "Jarang") latencyMin = 20;
-      else if (kesulitan === "Sering") latencyMin = 35;
-      else if (kesulitan === "Selalu") latencyMin = 50;
-
-      // 2. Hitung perkiraan Waktu Layar Pra-Tidur
-      let screenMin = 30;
-      if (layar === "Tidak") screenMin = 0;
-      else if (layar === "Jarang") screenMin = 15;
-      else if (layar === "Sering") screenMin = 40;
-      else if (layar === "Selalu") screenMin = 60;
-
-      // 3. Logika Klasifikasi Produktivitas (Rendah / Sedang / Tinggi)
-      // Ideal: durasi 7-9 jam, kualitas >= 7, stres <= 5, aktivitas >= 45
-      let prodScore = 0;
-      if (durasi >= 7.0 && durasi <= 9.0) prodScore += 3;
-      else if (durasi >= 6.0 && durasi < 7.0) prodScore += 2;
-      else prodScore += 1;
-
-      if (kualitas >= 8) prodScore += 3;
-      else if (kualitas >= 5) prodScore += 2;
-      else prodScore += 1;
-
-      if (stres <= 4) prodScore += 3;
-      else if (stres <= 7) prodScore += 2;
-      else prodScore += 1;
-
-      if (aktivitas >= 45) prodScore += 2;
-      else prodScore += 1;
-
-      let prodStatus = "Sedang";
-      if (prodScore >= 10) prodStatus = "Tinggi";
-      else if (prodScore <= 5) prodStatus = "Rendah";
-
-      // 4. Logika Skrining Gejala Insomnia
-      let insomniaScore = 0;
-      if (kesulitan === "Selalu") insomniaScore += 4;
-      else if (kesulitan === "Sering") insomniaScore += 3;
-      else if (kesulitan === "Jarang") insomniaScore += 1;
-
-      if (latencyMin > 30) insomniaScore += 2;
-      if (screenMin >= 40) insomniaScore += 1;
-      if (stres >= 8) insomniaScore += 2;
-      if (kualitas <= 4) insomniaScore += 2;
-
-      let insomniaStatus = "Tidak Ada Gejala";
-      if (insomniaScore >= 7) insomniaStatus = "Berat";
-      else if (insomniaScore >= 4) insomniaStatus = "Sedang";
-      else if (insomniaScore >= 2) insomniaStatus = "Subthreshold";
-
-      // ==========================================
-      // UPDATE UI SECTION HASIL INFERENSI
-      // ==========================================
-      // A. Update Metrik Analisis Terpadu
-      const metricLatency = document.getElementById("metricLatency");
-      if (metricLatency) metricLatency.textContent = `${latencyMin} menit`;
-
-      const metricScreen = document.getElementById("metricScreenTime");
-      if (metricScreen) metricScreen.textContent = `${screenMin} menit`;
-
-      const metricDuration = document.getElementById("metricDuration");
-      if (metricDuration) metricDuration.textContent = `${durasi.toFixed(1)} jam`;
-
-      const durationBadge = document.getElementById("metricDurationBadge");
-      if (durationBadge) {
-        if (durasi >= 7.0 && durasi <= 9.0) {
-          durationBadge.textContent = "(Rentang Optimal)";
-          durationBadge.className = "text-teal-700 font-semibold text-xs";
-        } else if (durasi < 6.0) {
-          durationBadge.textContent = "(Kurang Tidur)";
-          durationBadge.className = "text-rose-600 font-semibold text-xs";
-        } else {
-          durationBadge.textContent = "(Cukup)";
-          durationBadge.className = "text-amber-600 font-semibold text-xs";
-        }
-      }
-
-      // B. Update Kartu Produktivitas
-      const badgeProd = document.getElementById("badgeProductivity");
-      if (badgeProd) {
-        badgeProd.textContent = prodStatus;
-        if (prodStatus === "Rendah") {
-          badgeProd.className = "px-2.5 py-0.5 bg-amber-50 rounded text-amber-700 text-xs font-semibold font-['Inter'] outline outline-1 outline-amber-200";
-        } else {
-          badgeProd.className = "px-2.5 py-0.5 bg-emerald-50 rounded text-teal-700 text-xs font-semibold font-['Inter'] outline outline-1 outline-teal-200";
-        }
-      }
-
-      const descProd = document.getElementById("descProductivity");
-      const summaryProd = document.getElementById("summaryProductivity");
-      if (summaryProd) summaryProd.textContent = prodStatus;
-
-      const barProdR = document.getElementById("barProdRendah");
-      const barProdS = document.getElementById("barProdSedang");
-      const barProdT = document.getElementById("barProdTinggi");
-
-      const labelProdR = document.getElementById("labelProdRendah");
-      const labelProdS = document.getElementById("labelProdSedang");
-      const labelProdT = document.getElementById("labelProdTinggi");
-
-      // Reset bars & labels
-      [barProdR, barProdS, barProdT].forEach((b) => {
-        if (b) b.className = "flex-1 bg-slate-200 rounded-sm transition-colors duration-300";
-      });
-      [labelProdR, labelProdS, labelProdT].forEach((l) => {
-        if (l) l.className = "flex-1 text-center text-slate-500";
-      });
-
-      if (prodStatus === "Tinggi") {
-        if (barProdT) barProdT.className = "flex-1 bg-teal-600 rounded-sm transition-colors duration-300";
-        if (labelProdT) labelProdT.className = "flex-1 text-center text-teal-700 font-bold";
-        if (descProd)
-          descProd.textContent =
-            "Pola tidur Anda sangat teratur dan mendukung pemulihan fungsi kognitif maksimal untuk produktivitas optimal sepanjang hari.";
-      } else if (prodStatus === "Rendah") {
-        if (barProdR) barProdR.className = "flex-1 bg-amber-500 rounded-sm transition-colors duration-300";
-        if (labelProdR) labelProdR.className = "flex-1 text-center text-amber-700 font-bold";
-        if (descProd)
-          descProd.textContent =
-            "Pola tidur Anda saat ini belum optimal dalam menunjang stamina kognitif harian. Diperlukan penyesuaian jam tidur dan pengurangan stres.";
-      } else {
-        if (barProdS) barProdS.className = "flex-1 bg-teal-600 rounded-sm transition-colors duration-300";
-        if (labelProdS) labelProdS.className = "flex-1 text-center text-teal-700 font-bold";
-        if (descProd)
-          descProd.textContent =
-            "Pola tidur Anda saat ini mendukung tingkat produktivitas yang cukup stabil, namun variasi durasi tidur dan aktivitas malam dapat ditingkatkan.";
-      }
-
-      // Update highlight list di bawah bar produktivitas
-      updateProdLegendHighlight(prodStatus);
-
-      // C. Update Kartu Insomnia
-      const badgeInsom = document.getElementById("badgeInsomnia");
-      if (badgeInsom) {
-        badgeInsom.textContent = insomniaStatus;
-        if (insomniaStatus === "Berat") {
-          badgeInsom.className = "px-2.5 py-0.5 bg-rose-50 rounded text-rose-700 text-xs font-semibold font-['Inter'] outline outline-1 outline-rose-200";
-        } else if (insomniaStatus === "Sedang") {
-          badgeInsom.className = "px-2.5 py-0.5 bg-amber-50 rounded text-amber-700 text-xs font-semibold font-['Inter'] outline outline-1 outline-amber-200";
-        } else {
-          badgeInsom.className = "px-2.5 py-0.5 bg-emerald-50 rounded text-teal-700 text-xs font-semibold font-['Inter'] outline outline-1 outline-teal-200";
-        }
-      }
-
-      const descInsom = document.getElementById("descInsomnia");
-      const summaryInsom = document.getElementById("summaryInsomnia");
-      if (summaryInsom) summaryInsom.textContent = insomniaStatus;
-
-      const barInsomNone = document.getElementById("barInsomNone");
-      const barInsomSub = document.getElementById("barInsomSub");
-      const barInsomSedang = document.getElementById("barInsomSedang");
-      const barInsomBerat = document.getElementById("barInsomBerat");
-
-      const labelInsomNone = document.getElementById("labelInsomNone");
-      const labelInsomSub = document.getElementById("labelInsomSub");
-      const labelInsomSedang = document.getElementById("labelInsomSedang");
-      const labelInsomBerat = document.getElementById("labelInsomBerat");
-
-      [barInsomNone, barInsomSub, barInsomSedang, barInsomBerat].forEach((b) => {
-        if (b) b.className = "flex-1 bg-slate-200 rounded-sm transition-colors duration-300";
-      });
-      [labelInsomNone, labelInsomSub, labelInsomSedang, labelInsomBerat].forEach((l) => {
-        if (l) l.className = "flex-1 text-center text-slate-500";
-      });
-
-      if (insomniaStatus === "Tidak Ada Gejala") {
-        if (barInsomNone) barInsomNone.className = "flex-1 bg-teal-600 rounded-sm transition-colors duration-300";
-        if (labelInsomNone) labelInsomNone.className = "flex-1 text-center text-teal-700 font-bold";
-        if (descInsom)
-          descInsom.textContent =
-            "Tidak ditemukan indikasi signifikan gangguan insomnia. Ritme sirkadian dan waktu latensi onset tidur Anda berada dalam batas sehat.";
-      } else if (insomniaStatus === "Subthreshold") {
-        if (barInsomSub) barInsomSub.className = "flex-1 bg-teal-600 rounded-sm transition-colors duration-300";
-        if (labelInsomSub) labelInsomSub.className = "flex-1 text-center text-teal-700 font-bold";
-        if (descInsom)
-          descInsom.textContent =
-            "Indikasi awal menunjukkan adanya gejala subthreshold (ringan) yang umumnya dipicu oleh sleep latency di atas 20 menit dan paparan layar malam.";
-      } else if (insomniaStatus === "Sedang") {
-        if (barInsomSedang) barInsomSedang.className = "flex-1 bg-amber-500 rounded-sm transition-colors duration-300";
-        if (labelInsomSedang) labelInsomSedang.className = "flex-1 text-center text-amber-700 font-bold";
-        if (descInsom)
-          descInsom.textContent =
-            "Terdapat indikasi gejala insomnia tingkat sedang yang mulai mempengaruhi kenyamanan istirahat Anda. Disarankan menerapkan jadwal tidur konsisten.";
-      } else {
-        if (barInsomBerat) barInsomBerat.className = "flex-1 bg-rose-500 rounded-sm transition-colors duration-300";
-        if (labelInsomBerat) labelInsomBerat.className = "flex-1 text-center text-rose-700 font-bold";
-        if (descInsom)
-          descInsom.textContent =
-            "Menunjukkan indikasi gejala insomnia tingkat tinggi dengan beban stres dan latensi onset tinggi. Disarankan berkonsultasi ke tenaga kesehatan profesional.";
-      }
-
-      // Update highlight list di bawah bar insomnia
-      updateInsomLegendHighlight(insomniaStatus);
-
-      // D. Smooth Scroll langsung ke Bagian Hasil
-      const hasilSection = document.getElementById("hasilInferensi");
-      if (hasilSection) {
-        const navOffset = 80;
-        const targetPos = hasilSection.getBoundingClientRect().top + window.pageYOffset - navOffset;
-        window.scrollTo({
-          top: targetPos,
-          behavior: "smooth",
-        });
-      }
+  function setChips(containerId, active) {
+    document.querySelectorAll(`#${containerId} [data-chip]`).forEach((chip) => {
+      const match = chip.dataset.chip === active;
+      chip.className = match
+        ? "px-2.5 py-1 rounded-full bg-teal-500 text-white text-xs font-semibold border border-teal-500"
+        : "px-2.5 py-1 rounded-full bg-white text-slate-500 text-xs font-semibold border border-slate-200";
     });
   }
 
-  // Bersihkan sisa state dark mode dari browser jika ada
-  // try {
-  //   localStorage.removeItem("somna_theme");
-  //   document.documentElement.classList.remove("dark");
-  // } catch (e) {}
+  function renderStats(items) {
+    const box = document.getElementById("inlineStats");
+    if (!box) return;
+    box.innerHTML = "";
+    (items || []).forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "p-3.5 bg-white rounded-lg border border-slate-200 flex flex-col gap-1";
+      const label = document.createElement("span");
+      label.className = "text-slate-400 text-xs leading-4";
+      label.textContent = item.label;
+      const value = document.createElement("p");
+      value.className = "text-xs leading-4 font-['JetBrains_Mono']";
+      const number = document.createElement("span");
+      number.className = "text-slate-800 font-semibold";
+      number.textContent = `${item.nilai} `;
+      const hint = document.createElement("span");
+      hint.className = item.ok ? "text-teal-700 font-semibold" : "text-amber-700 font-semibold";
+      hint.textContent = `(${item.catatan})`;
+      value.append(number, hint);
+      card.append(label, value);
+      box.appendChild(card);
+    });
+  }
+
+  function renderHasil(data) {
+    document.getElementById("prodLabel").textContent = data.produktivitas_label;
+    const prodConf = Number(data.produktivitas_confidence) || 0;
+    document.getElementById("prodConfText").textContent = `${prodConf.toFixed(1)}%`;
+    document.getElementById("prodBar").style.width = `${Math.min(100, prodConf)}%`;
+    setChips("prodChips", data.produktivitas_label);
+
+    document.getElementById("insomniaLabel").textContent = data.insomnia_label;
+    const insConf = Number(data.insomnia_confidence) || 0;
+    document.getElementById("insomniaConfText").textContent = `${insConf.toFixed(1)}%`;
+    document.getElementById("insomniaBar").style.width = `${Math.min(100, insConf)}%`;
+    setChips("insomniaChips", data.insomnia_label);
+
+    document.getElementById("insomniaExplain").textContent = data.insomnia_penjelasan || "";
+    document.getElementById("unifiedAnalysis").textContent = data.analisis_terpadu || "";
+    renderStats(data.ringkasan_input);
+
+    hasilSection.classList.remove("hidden");
+    hasilSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  if (sleepForm && hasilSection) {
+    sleepForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const tombol = document.getElementById("btnSubmitAnalisis");
+
+      if (formErrors) {
+        formErrors.classList.add("hidden");
+        formErrors.textContent = "";
+      }
+      if (tombol) {
+        tombol.disabled = true;
+        tombol.classList.add("opacity-60", "cursor-wait");
+      }
+
+      try {
+        const resp = await fetch("/api/analyze", { method: "POST", body: new FormData(sleepForm) });
+        const data = await resp.json();
+
+        if (!data.ok) {
+          if (formErrors) {
+            const pesan = Object.values(data.errors || {}).join(" ");
+            formErrors.textContent = pesan || "Input belum valid. Periksa kembali form.";
+            formErrors.classList.remove("hidden");
+            formErrors.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          return;
+        }
+
+        renderHasil(data);
+      } catch (err) {
+        if (formErrors) {
+          formErrors.textContent = "Gagal menghubungi server. Coba lagi.";
+          formErrors.classList.remove("hidden");
+        }
+      } finally {
+        if (tombol) {
+          tombol.disabled = false;
+          tombol.classList.remove("opacity-60", "cursor-wait");
+        }
+      }
+    });
+  }
 });

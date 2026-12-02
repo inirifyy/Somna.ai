@@ -1,30 +1,9 @@
-function buildDefaultFactors(input) {
-  if (!input) {
-    return [
-      { judul: "Durasi & Latensi Tidur", deskripsi: "Rata-rata durasi tidur per malam dan waktu hingga mulai tertidur." },
-      { judul: "Kualitas Tidur & Stres", deskripsi: "Penilaian kualitas tidur (1–5) dan tingkat stres harian (1–5)." },
-      { judul: "Aktivitas Fisik", deskripsi: "Durasi aktivitas fisik harian yang mendukung ritme tidur." },
-      { judul: "Penggunaan Ponsel Sebelum Tidur", deskripsi: "Durasi paparan layar dalam 1 jam sebelum tidur (maks. 60 menit)." },
-    ];
-  }
-
+function buildDefaultFactors() {
   return [
-    {
-      judul: "Durasi Tidur",
-      deskripsi: `${Number(input.durasi_tidur).toFixed(1)} jam/malam (rata-rata 7 hari terakhir).`,
-    },
-    {
-      judul: "Kesulitan Memulai Tidur",
-      deskripsi: `${input.kesulitan_memulai_tidur} menit hingga tertidur.`,
-    },
-    {
-      judul: "Kualitas Tidur & Tingkat Stres",
-      deskripsi: `Kualitas tidur ${input.kualitas_tidur}/5 dengan tingkat stres ${input.tingkat_stres}/5.`,
-    },
-    {
-      judul: "Aktivitas Fisik & Ponsel",
-      deskripsi: `Aktivitas fisik ${input.aktivitas_fisik} menit/hari dan penggunaan ponsel sebelum tidur ${input.penggunaan_ponsel} menit.`,
-    },
+    { judul: "Durasi Tidur", deskripsi: "Rata-rata durasi tidur per malam (rentang 7–9 jam disarankan)." },
+    { judul: "Kualitas Tidur & Stres", deskripsi: "Penilaian kualitas tidur (1–10) dan tingkat stres harian (1–10)." },
+    { judul: "Aktivitas Fisik", deskripsi: "Keteraturan aktivitas fisik harian pada skala Likert 1–5." },
+    { judul: "Layar & Kafein", deskripsi: "Frekuensi paparan layar sebelum tidur dan konsumsi kafein." },
   ];
 }
 
@@ -89,7 +68,7 @@ function renderSomnaResult() {
     factorsGrid.innerHTML = "";
     const factors = Array.isArray(data.faktor_utama) && data.faktor_utama.length > 0
       ? data.faktor_utama
-      : buildDefaultFactors(data.input);
+      : buildDefaultFactors();
 
     factors.forEach((f, idx) => {
       const card = document.createElement("div");

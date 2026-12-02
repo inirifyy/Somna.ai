@@ -12,12 +12,12 @@ import os
 import joblib
 import numpy as np
 
-from backend.recommendation import buat_analisis_terpadu, penjelasan_insomnia
+from backend.recommendation import buat_analisis_terpadu, penjelasan_insomnia, ringkasan_input
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 
-# Cache: model cukup dimuat sekali, bukan setiap ada request.
+# Cache: model cukup dimuat sekali, bukan setiap ada request.x`
 _cache = {}
 
 
@@ -37,7 +37,10 @@ def _muat(nama):
 # Mapping frekuensi form -> nilai numerik (lihat PRD §4.C)
 PHONE_USAGE_MAP = {"Tidak": 0.0, "Jarang": 1.0, "Sering": 2.0, "Selalu": 3.0}
 COFFEE_INTAKE_MAP = {"Tidak": 0, "Jarang": 100, "Sering": 250, "Selalu": 400}
-KESULITAN_ADJUSTMENT_MAP = {"Tidak": 0.0, "Jarang": 0.0, "Sering": 10.0, "Selalu": 20.0}
+# --- Hybrid scoring (insomnia adjustment) removed per UI/UX design decision ---
+# Kepercayaan model langsung digunakan tanpa penyesuaian frekuensi kesulitan.
+# Alasan: UI/UX belum dibuat, tidak perlu mengintegrasikan adjustmen ke skor.
+# ---------------------------------------------------------------------------
 
 # Aktivitas fisik di form sekarang skala Likert 1-5. Model dilatih dengan satuan menit/hari
 # (Model 1: 30-90 menit), jadi tiap level dipetakan ke 5 pilihan menit yang dulu ada di form.
@@ -97,9 +100,8 @@ def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_str
         x1 = _clip([durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_stres], SLEEP_FEATURE_BOUNDS)
         prob_insomnia = sleep["model"].predict_proba(sleep["scaler"].transform([x1]))[0][1] * 100
 
-        # Hybrid Scoring (PRD §4.C): tambah adjustment dari frekuensi kesulitan tidur
-        adjustment = KESULITAN_ADJUSTMENT_MAP.get(kesulitan_tidur, 0.0)   # None -> 0.0
-        insomnia_score = float(np.clip(prob_insomnia + adjustment, 0, 100))
+        # Tanpa hybrid scoring: gunakan probabilitas mentah langsung
+        insomnia_score = float(np.clip(prob_insomnia, 0, 100))
         insomnia_label = _insomnia_category(insomnia_score)
 
     # --- Model 2: Produktivitas (sleep, phone, coffee, exercise, stress) ---
@@ -116,19 +118,17 @@ def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_str
         prod_label = PRODUCTIVITY_LABELS[prod_idx]
         prod_confidence = float(np.max(prod["model"].predict_proba(x2_scaled)[0]) * 100)
 
-    analisis = buat_analisis_terpadu(
-        {
-            "durasi_tidur": durasi_tidur,
-            "kualitas_tidur": kualitas_tidur,
-            "aktivitas_fisik_likert": aktivitas_likert,
-            "aktivitas_fisik_menit": aktivitas_fisik,
-            "tingkat_stres": tingkat_stres,
-            "layar_sebelum_tidur": layar_sebelum_tidur,
-            "konsumsi_kafein": konsumsi_kafein,
-            "kesulitan_tidur": kesulitan_tidur,
-        },
-        prod_label, insomnia_label,
-    )
+    ctx = {
+        "durasi_tidur": durasi_tidur,
+        "kualitas_tidur": kualitas_tidur,
+        "aktivitas_fisik_likert": aktivitas_likert,
+        "aktivitas_fisik_menit": aktivitas_fisik,
+        "tingkat_stres": tingkat_stres,
+        "layar_sebelum_tidur": layar_sebelum_tidur,
+        "konsumsi_kafein": konsumsi_kafein,
+        "kesulitan_tidur": kesulitan_tidur,
+    }
+    analisis = buat_analisis_terpadu(ctx, prod_label, insomnia_label)
 
     hasil = {
         "produktivitas_label": prod_label or BELUM_TERSEDIA,
@@ -137,6 +137,7 @@ def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_str
         "insomnia_confidence": round(insomnia_score, 2) if insomnia_label else None,
         "insomnia_penjelasan": penjelasan_insomnia(insomnia_label, insomnia_score),
         "analisis_terpadu": analisis,
+        "ringkasan_input": ringkasan_input(ctx),
     }
     if pesan_model:                      # hanya muncul kalau ada model yang gagal dimuat
         hasil["pesan_model"] = pesan_model

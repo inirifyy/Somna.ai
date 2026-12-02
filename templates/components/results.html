@@ -1,20 +1,88 @@
-<!-- HASIL INFERENSI & SKRINING AI -->
-<section id="hasilInferensi" class="w-full max-w-6xl mx-auto px-6 py-10 scroll-mt-24">
+<!-- HASIL INFERENSI & SKRINING AI (ditampilkan inline setelah submit, diisi app.js) -->
+<section id="hasilInferensi" class="w-full max-w-6xl mx-auto px-6 py-10 scroll-mt-24 hidden">
   <div class="p-6 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-5">
+    <!-- HEADER -->
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
       <div>
         <span class="text-teal-600 text-xs font-semibold font-['JetBrains_Mono'] uppercase">Hasil Inferensi AI</span>
-        <h3 id="hasilJudul" class="text-slate-900 text-xl sm:text-2xl font-bold font-['Space_Grotesk']">
-          {{ hasil_prediksi | default('Pola Tidur & Produktivitas Terpantau') }}
-        </h3>
+        <h3 class="text-slate-900 text-xl sm:text-2xl font-bold font-['Space_Grotesk']">Pola Tidur &amp; Produktivitas Terpantau</h3>
       </div>
-      <span id="hasilSkor" class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold font-['JetBrains_Mono']">
-        {{ skor_kesiapan | default('Siap Dianalisis') }}
-      </span>
+      <span id="hasilBadge" class="px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold font-['JetBrains_Mono']">Siap Dianalisis</span>
     </div>
 
-    <p id="hasilDeskripsi" class="text-slate-600 text-sm font-normal font-['Inter'] leading-relaxed">
-      {{ narasi_hasil | default('Evaluasi menggabungkan durasi tidur, kualitas tidur, tingkat stres, aktivitas fisik (skala Likert 1–5), paparan layar sebelum tidur, dan konsumsi kafein untuk membantu memahami kondisi pemulihan tidur serta kesiapan beraktivitas harian.') }}
+    <!-- DUA KARTU: PRODUKTIVITAS + INSOMNIA -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Produktivitas -->
+      <div class="p-5 bg-slate-50/70 rounded-xl border border-slate-200 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <h4 class="text-slate-800 text-sm font-bold font-['Space_Grotesk'] uppercase tracking-wider">Klasifikasi Produktivitas</h4>
+          <span id="prodLabel" class="px-2.5 py-0.5 bg-white rounded text-teal-700 text-xs font-semibold font-['JetBrains_Mono'] border border-slate-200">-</span>
+        </div>
+        <div id="prodChips" class="flex flex-wrap gap-1.5">
+          <span data-chip="Rendah" class="px-2.5 py-1 rounded-full bg-white text-slate-500 text-xs font-semibold border border-slate-200">Rendah</span>
+          <span data-chip="Sedang" class="px-2.5 py-1 rounded-full bg-white text-slate-500 text-xs font-semibold border border-slate-200">Sedang</span>
+          <span data-chip="Tinggi" class="px-2.5 py-1 rounded-full bg-white text-slate-500 text-xs font-semibold border border-slate-200">Tinggi</span>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-slate-500 mb-1.5">
+            <span>Tingkat kepercayaan prediksi</span>
+            <strong id="prodConfText" class="text-teal-700 font-['JetBrains_Mono']">0%</strong>
+          </div>
+          <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="prodBar" class="h-full bg-teal-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Insomnia -->
+      <div class="p-5 bg-slate-50/70 rounded-xl border border-slate-200 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-3">
+          <h4 class="text-slate-800 text-sm font-bold font-['Space_Grotesk'] uppercase tracking-wider">Skrining Gejala Insomnia</h4>
+          <span id="insomniaLabel" class="px-2.5 py-0.5 bg-white rounded text-teal-700 text-xs font-semibold font-['JetBrains_Mono'] border border-slate-200">-</span>
+        </div>
+        <div id="insomniaChips" class="flex flex-wrap gap-1.5">
+          <span data-chip="Tidak Ada Gejala" class="px-2.5 py-1 rounded-full bg-white text-slate-500 text-xs font-semibold border border-slate-200">Tidak Ada Gejala</span>
+          <span data-chip="Subthreshold" class="px-2.5 py-1 rounded-full bg-white text-slate-500 text-xs font-semibold border border-slate-200">Subthreshold</span>
+          <span data-chip="Sedang" class="px-2.5 py-1 rounded-full bg-white text-slate-500 text-xs font-semibold border border-slate-200">Sedang</span>
+          <span data-chip="Berat" class="px-2.5 py-1 rounded-full bg-white text-slate-500 text-xs font-semibold border border-slate-200">Berat</span>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs text-slate-500 mb-1.5">
+            <span>Skor indikasi (0–100%)</span>
+            <strong id="insomniaConfText" class="text-teal-700 font-['JetBrains_Mono']">0%</strong>
+          </div>
+          <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="insomniaBar" class="h-full bg-teal-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KARTU ANALISIS TERPADU -->
+    <div class="p-7 bg-slate-50/90 rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-3">
+      <div class="flex items-center gap-3">
+        <div class="size-8 bg-teal-100/70 rounded-lg flex justify-center items-center shrink-0">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 8h4M6 10.667h4M11.333 14H4.667c-.736 0-1.334-.597-1.334-1.333V3.333C3.333 2.597 3.931 2 4.667 2h3.724c.177 0 .346.07.471.195l3.61 3.61c.125.125.195.294.195.471v6.39c0 .736-.597 1.334-1.333 1.334Z"
+                  stroke="#0F766E" stroke-width="1.333" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h4 class="text-slate-900 text-base font-bold font-['Inter'] leading-6">Analisis Terpadu</h4>
+          <p class="text-slate-500 text-xs font-['JetBrains_Mono'] leading-4">Protokol sintesis multi-parameter</p>
+        </div>
+      </div>
+
+      <p id="insomniaExplain" class="text-slate-600 text-sm leading-5"></p>
+      <p id="unifiedAnalysis" class="text-slate-600 text-sm leading-5"></p>
+
+      <div id="inlineStats" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3"></div>
+    </div>
+
+    <!-- CATATAN -->
+    <p class="text-slate-500 text-xs leading-relaxed">
+      <strong>Catatan:</strong> hasil ini adalah skrining awal berbasis model statistik, <strong>bukan diagnosis medis</strong>.
+      Konsultasikan keluhan tidur yang menetap dengan tenaga kesehatan profesional.
     </p>
   </div>
 </section>

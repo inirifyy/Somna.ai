@@ -180,6 +180,57 @@ PRODUKTIVITAS_ARTI = {
 }
 
 
+def ringkasan_input(ctx):
+    """
+    3 kartu ringkasan input untuk kartu 'Analisis Terpadu' di result.html.
+    ok=True -> hijau (dalam rentang), ok=False -> netral/peringatan.
+    """
+    durasi = ctx["durasi_tidur"]
+    if 7 <= durasi <= 9:
+        durasi_catatan, durasi_ok = "Rentang optimal", True
+    elif durasi < 7:
+        durasi_catatan, durasi_ok = "Di bawah 7-9 jam", False
+    else:
+        durasi_catatan, durasi_ok = "Di atas 9 jam", False
+
+    likert = ctx["aktivitas_fisik_likert"]
+    if likert >= 4:
+        aktivitas_catatan, aktivitas_ok = "Rutin", True
+    elif likert == 3:
+        aktivitas_catatan, aktivitas_ok = "Cukup", True
+    else:
+        aktivitas_catatan, aktivitas_ok = "Kurang", False
+
+    kualitas = ctx["kualitas_tidur"]
+    if kualitas >= 7:
+        kualitas_catatan, kualitas_ok = "Baik", True
+    elif kualitas >= 5:
+        kualitas_catatan, kualitas_ok = "Cukup", True
+    else:
+        kualitas_catatan, kualitas_ok = "Rendah", False
+
+    return [
+        {
+            "label": "Durasi Tidur",
+            "nilai": f"{durasi:g} jam",
+            "catatan": durasi_catatan,
+            "ok": durasi_ok,
+        },
+        {
+            "label": "Aktivitas Fisik",
+            "nilai": f"Skala {likert}/5",
+            "catatan": f"≈{ctx['aktivitas_fisik_menit']} menit/hari · {aktivitas_catatan}",
+            "ok": aktivitas_ok,
+        },
+        {
+            "label": "Kualitas Tidur",
+            "nilai": f"{kualitas}/10",
+            "catatan": kualitas_catatan,
+            "ok": kualitas_ok,
+        },
+    ]
+
+
 def penjelasan_insomnia(label, skor):
     """
     Teks 'arti level' untuk kartu Skrining Insomnia.

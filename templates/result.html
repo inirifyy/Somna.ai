@@ -68,9 +68,6 @@
     <p class="card-desc">
       Hasil skrining awal indikasi tingkat keparahan gejala insomnia (bukan diagnosis medis).
     </p>
-    {% if insomnia_penjelasan %}
-    <p class="card-desc" id="insomniaExplain">{{ insomnia_penjelasan }}</p>
-    {% endif %}
 
     <div class="level-pills" id="insomniaLevels">
       <span class="level-chip">Tidak Ada Gejala</span>
@@ -91,14 +88,39 @@
   </article>
 
   <!-- ANALISIS TERPADU & FAKTOR YANG MEMENGARUHI HASIL -->
-  <article class="info-panel">
-    <div class="card-title-group">
-      <span class="card-icon" aria-hidden="true">&#9776;</span>
-      <h2>Analisis Terpadu</h2>
+  <article class="analysis-card">
+    <div class="analysis-head">
+      <span class="analysis-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 8h4M6 10.667h4M11.333 14H4.667c-.736 0-1.334-.597-1.334-1.333V3.333C3.333 2.597 3.931 2 4.667 2h3.724c.177 0 .346.07.471.195l3.61 3.61c.125.125.195.294.195.471v6.39c0 .736-.597 1.334-1.333 1.334Z"
+                stroke="#0F766E" stroke-width="1.333" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="analysis-head-text">
+        <h2>Analisis Terpadu</h2>
+        <p class="analysis-subtitle">Protokol sintesis multi-parameter</p>
+      </div>
     </div>
-    <p id="unifiedAnalysis" class="card-desc">
-      Memuat ringkasan keterkaitan antara kebiasaan tidur, indikasi gangguan tidur, dan tingkat produktivitas...
+
+    {% if insomnia_penjelasan %}
+    <p id="insomniaExplain" class="analysis-text">{{ insomnia_penjelasan }}</p>
+    {% endif %}
+    <p id="unifiedAnalysis" class="analysis-text">
+      {{ analisis_terpadu if analisis_terpadu is defined else 'Memuat ringkasan keterkaitan antara kebiasaan tidur, indikasi gangguan tidur, dan tingkat produktivitas...' }}
     </p>
+    {% if ringkasan_input is defined and ringkasan_input %}
+    <div class="analysis-stats">
+      {% for item in ringkasan_input %}
+      <div class="stat-box">
+        <span class="stat-label">{{ item.label }}</span>
+        <p class="stat-value">
+          <span class="stat-number">{{ item.nilai }}</span>
+          <span class="stat-hint {{ 'ok' if item.ok else 'warn' }}">({{ item.catatan }})</span>
+        </p>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
 
     <h3 class="sub-section-title">Faktor yang Memengaruhi Hasil</h3>
     <div id="factorsGrid" class="rec-stack"></div>

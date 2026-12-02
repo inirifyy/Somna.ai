@@ -186,3 +186,119 @@
 .bullet-list li {
   margin-bottom: 6px;
 }
+
+/* --- Kartu Analisis Terpadu (mengikuti desain: header + narasi + 3 stat box) --- */
+.analysis-card {
+  background: #f8fafc;
+  color: var(--text-main);
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 36px 28px 28px;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.analysis-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.analysis-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(204, 251, 241, 0.7);
+  flex-shrink: 0;
+}
+
+.analysis-head-text h2 {
+  margin: 0;
+  color: #0f172a;
+  font-family: "Inter", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5rem;
+}
+
+.analysis-subtitle {
+  margin: 0;
+  color: #64748b;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.analysis-text {
+  margin: 0;
+  color: #475569;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.analysis-stats {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.stat-box {
+  flex: 1;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  color: #94a3b8;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.stat-value {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.stat-number {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.stat-hint {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.stat-hint.ok {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.stat-hint.warn {
+  color: #b45309;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .analysis-stats {
+    flex-direction: column;
+  }
+
+  .analysis-card {
+    padding: 24px 18px;
+  }
+}

@@ -1,0 +1,14 @@
+flowchart TD
+    U["Pengguna<br/>isi form 6 variabel"] --> F["index.html + form.js"]
+    F -->|"POST /analyze atau /api/analyze"| R["routes.py<br/>_proses()"]
+    R --> V["validators.py<br/>validasi tipe, rentang, pilihan"]
+    V -->|"tidak valid"| E["400 + pesan error<br/>(riwayat tidak disimpan)"]
+    V -->|"valid"| P["prediction.py<br/>preprocess_inputs()"]
+    P --> M1["Model 1 Insomnia<br/>4 fitur, probabilitas 0-100"]
+    P --> M2["Model 2 Produktivitas<br/>5 fitur, 3 kelas"]
+    M1 --> K["recommendation.py<br/>penjelasan_insomnia()<br/>buat_analisis_terpadu()"]
+    M2 --> K
+    K --> H["history.py<br/>simpan_riwayat()"]
+    H --> C[("data/user_history.csv")]
+    K --> RS["result.html<br/>kartu produktivitas, skrining insomnia,<br/>analisis terpadu"]
+    C --> HR["GET /history<br/>history.html atau JSON"]

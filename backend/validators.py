@@ -11,15 +11,20 @@ FREKUENSI = ["Tidak", "Jarang", "Sering", "Selalu"]
 # TABEL ATURAN INPUT
 # Kunci = atribut name di HTML form (harus sama persis dengan milik Inri).
 # tipe "pilihan" = harus salah satu dari daftar "opsi".
+#
+# REVISI (kontrak input baru, 6 variabel):
+#   - "kesulitan_tidur" DIHAPUS dari validasi. Kalau form lama masih
+#     mengirimkannya, field itu diabaikan begitu saja (tidak error).
+#   - "aktivitas_fisik" sekarang skala Likert 1-5 (bukan menit lagi).
+#     Konversi ke menit untuk model ada di prediction.py.
 # ---------------------------------------------------------------------------
 FIELD_SPECS = {
     "durasi_tidur":        {"label": "Durasi tidur (jam)",         "tipe": "float",   "min": 2, "max": 12},
     "kualitas_tidur":      {"label": "Kualitas tidur",             "tipe": "int",     "min": 1, "max": 10},
-    "aktivitas_fisik":     {"label": "Aktivitas fisik (menit)",    "tipe": "int",     "min": 0, "max": 240},
+    "aktivitas_fisik":     {"label": "Aktivitas fisik (skala 1-5)", "tipe": "int",    "min": 1, "max": 5},
     "tingkat_stres":       {"label": "Tingkat stres",              "tipe": "int",     "min": 1, "max": 10},
     "layar_sebelum_tidur": {"label": "Layar sebelum tidur",        "tipe": "pilihan", "opsi": FREKUENSI},
     "konsumsi_kafein":     {"label": "Konsumsi kafein",            "tipe": "pilihan", "opsi": FREKUENSI},
-    "kesulitan_tidur":     {"label": "Kesulitan tidur malam",      "tipe": "pilihan", "opsi": FREKUENSI},
 }
 
 

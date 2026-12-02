@@ -32,3 +32,6 @@ htmlcov/
 # OS Specific
 .DS_Store
 Thumbs.db
+
+# Riwayat analisis pengguna (dibuat otomatis oleh backend/history.py)
+data/user_history.csv

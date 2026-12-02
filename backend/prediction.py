@@ -12,7 +12,7 @@ import os
 import joblib
 import numpy as np
 
-from backend.recommendation import buat_analisis_terpadu, penjelasan_insomnia
+from backend.recommendation import buat_analisis_terpadu, penjelasan_insomnia, ringkasan_input
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_DIR = os.path.join(BASE_DIR, "models")
@@ -118,19 +118,17 @@ def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_str
         prod_label = PRODUCTIVITY_LABELS[prod_idx]
         prod_confidence = float(np.max(prod["model"].predict_proba(x2_scaled)[0]) * 100)
 
-    analisis = buat_analisis_terpadu(
-        {
-            "durasi_tidur": durasi_tidur,
-            "kualitas_tidur": kualitas_tidur,
-            "aktivitas_fisik_likert": aktivitas_likert,
-            "aktivitas_fisik_menit": aktivitas_fisik,
-            "tingkat_stres": tingkat_stres,
-            "layar_sebelum_tidur": layar_sebelum_tidur,
-            "konsumsi_kafein": konsumsi_kafein,
-            "kesulitan_tidur": kesulitan_tidur,
-        },
-        prod_label, insomnia_label,
-    )
+    ctx = {
+        "durasi_tidur": durasi_tidur,
+        "kualitas_tidur": kualitas_tidur,
+        "aktivitas_fisik_likert": aktivitas_likert,
+        "aktivitas_fisik_menit": aktivitas_fisik,
+        "tingkat_stres": tingkat_stres,
+        "layar_sebelum_tidur": layar_sebelum_tidur,
+        "konsumsi_kafein": konsumsi_kafein,
+        "kesulitan_tidur": kesulitan_tidur,
+    }
+    analisis = buat_analisis_terpadu(ctx, prod_label, insomnia_label)
 
     hasil = {
         "produktivitas_label": prod_label or BELUM_TERSEDIA,
@@ -139,6 +137,7 @@ def preprocess_inputs(durasi_tidur, kualitas_tidur, aktivitas_fisik, tingkat_str
         "insomnia_confidence": round(insomnia_score, 2) if insomnia_label else None,
         "insomnia_penjelasan": penjelasan_insomnia(insomnia_label, insomnia_score),
         "analisis_terpadu": analisis,
+        "ringkasan_input": ringkasan_input(ctx),
     }
     if pesan_model:                      # hanya muncul kalau ada model yang gagal dimuat
         hasil["pesan_model"] = pesan_model

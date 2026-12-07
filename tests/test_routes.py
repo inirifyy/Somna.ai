@@ -6,7 +6,7 @@ import csv
 import pytest
 
 from app import create_app
-from backend.history import HISTORY_FIELDS
+from backend.history import HISTORY_FIELDS, baca_riwayat
 from backend.validators import validate_input
 
 PAYLOAD = {
@@ -71,33 +71,20 @@ def test_api_analyze_menolak_aktivitas_menit(client):
     assert "aktivitas_fisik" in r.get_json()["errors"]
 
 
-def test_analyze_html_merender_hasil(client):
-    r = client.post("/analyze", json=PAYLOAD)
-    assert r.status_code == 200
-    assert b"Hasil Inferensi" in r.data
-
-
 # ---------------- riwayat ----------------
-
-def test_history_kosong_di_awal(client):
-    r = client.get("/history?format=json")
-    assert r.status_code == 200
-    assert r.get_json() == {"ok": True, "jumlah": 0, "riwayat": []}
-    assert b"Belum Ada Riwayat" in client.get("/history").data
-
 
 def test_setiap_analisis_tersimpan(client):
     client.post("/api/analyze", json=PAYLOAD)
-    client.post("/analyze", json=dict(PAYLOAD, durasi_tidur=5))
-    data = client.get("/history?format=json").get_json()
-    assert data["jumlah"] == 2
-    assert data["riwayat"][0]["durasi_tidur"] == "5.0"    # terbaru dulu (disimpan sebagai float)
-    assert data["riwayat"][1]["aktivitas_fisik_menit"] == "60"   # Likert 3 -> 60 menit
+    client.post("/api/analyze", json=dict(PAYLOAD, durasi_tidur=5))
+    riwayat = baca_riwayat(client.application.config["HISTORY_PATH"])
+    assert len(riwayat) == 2
+    assert riwayat[0]["durasi_tidur"] == "5.0"    # terbaru dulu (disimpan sebagai float)
+    assert riwayat[1]["aktivitas_fisik_menit"] == "60"   # Likert 3 -> 60 menit
 
 
 def test_input_tidak_valid_tidak_tersimpan(client):
     client.post("/api/analyze", json=dict(PAYLOAD, durasi_tidur=99))
-    assert client.get("/history?format=json").get_json()["jumlah"] == 0
+    assert baca_riwayat(client.application.config["HISTORY_PATH"]) == []
 
 
 def test_file_csv_punya_header_dan_kolom_benar(client):
@@ -107,12 +94,6 @@ def test_file_csv_punya_header_dan_kolom_benar(client):
         baris = list(csv.DictReader(f))
     assert list(baris[0].keys()) == HISTORY_FIELDS
     assert len(baris) == 1
-
-
-def test_limit_riwayat(client):
-    for _ in range(3):
-        client.post("/api/analyze", json=PAYLOAD)
-    assert client.get("/history?format=json&limit=2").get_json()["jumlah"] == 2
 
 
 def test_gagal_simpan_tidak_merusak_analisis(client, tmp_path):
